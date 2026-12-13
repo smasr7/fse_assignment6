@@ -85,4 +85,6 @@
   - `d307be1` — `refactor(RF-02): split buildMaintenanceReport into counting, priority, sorting, and formatting steps`
   - `bc2c0a7` — `refactor(RF-03): move thresholds, ranks, and labels into src/policy.js`
   - `66eee44` — `refactor(RF-04): use domain names and named priority predicates`
-- **GitHub Pull Request & Screenshots:** Saved in `evidence/` showing the Pull Request from `refactor/code-improvement` into `main` and the commit history.
+- **GitHub Pull Request & Screenshots:**
+  - Pull Request: https://github.com/smasr7/fse_assignment6/pull/1 (`refactor/code-improvement` → `main`)
+  - Screenshots saved in `evidence/github-pr.png` (PR overview) and `evidence/github-commits.png` (commit history).
