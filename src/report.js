@@ -25,19 +25,22 @@ function statusLabel(st) {
   return "Open";
 }
 
-export function buildMaintenanceReport(requests, nowText) {
-  if (!Array.isArray(requests)) {
-    throw new TypeError("requests must be an array");
+function determinePriority(item, age) {
+  let x;
+  if (item.impact === "high") {
+    x = "HIGH";
+  } else if (age >= 72) {
+    x = "HIGH";
+  } else if (item.impact === "medium" || age >= 24) {
+    x = "MEDIUM";
+  } else {
+    x = "LOW";
   }
+  return x;
+}
 
+function buildPriorityEntries(requests, nowText) {
   const d = [];
-  let n = 0;
-  let open = 0;
-  let inProgress = 0;
-  let blocked = 0;
-  let review = 0;
-  let done = 0;
-  let overdue = 0;
 
   for (const item of requests) {
     const age = hoursSince(item.createdAt, nowText);
@@ -45,34 +48,7 @@ export function buildMaintenanceReport(requests, nowText) {
       throw new Error(`Invalid date in request ${item.id}`);
     }
 
-    n += 1;
-    if (item.status === "open") {
-      open += 1;
-    } else if (item.status === "in-progress") {
-      inProgress += 1;
-    } else if (item.status === "blocked") {
-      blocked += 1;
-    } else if (item.status === "review") {
-      review += 1;
-    } else if (item.status === "done") {
-      done += 1;
-    }
-
-    if (isOverdueFor(item.createdAt, nowText, item.status)) {
-      overdue += 1;
-    }
-
-    let x;
-    if (item.impact === "high") {
-      x = "HIGH";
-    } else if (age >= 72) {
-      x = "HIGH";
-    } else if (item.impact === "medium" || age >= 24) {
-      x = "MEDIUM";
-    } else {
-      x = "LOW";
-    }
-
+    const x = determinePriority(item, age);
     d.push({
       id: item.id,
       priority: x,
@@ -83,7 +59,35 @@ export function buildMaintenanceReport(requests, nowText) {
     });
   }
 
-  d.sort((left, right) => {
+  return d;
+}
+
+function countRequests(requests, nowText) {
+  let n = 0;
+  const byStatus = {
+    open: 0,
+    "in-progress": 0,
+    blocked: 0,
+    review: 0,
+    done: 0,
+  };
+  let overdue = 0;
+
+  for (const item of requests) {
+    n += 1;
+    if (Object.hasOwn(byStatus, item.status)) {
+      byStatus[item.status] += 1;
+    }
+    if (isOverdueFor(item.createdAt, nowText, item.status)) {
+      overdue += 1;
+    }
+  }
+
+  return { n, byStatus, overdue };
+}
+
+function sortEntries(d) {
+  return [...d].sort((left, right) => {
     if (left.priorityRank !== right.priorityRank) {
       return right.priorityRank - left.priorityRank;
     }
@@ -92,27 +96,43 @@ export function buildMaintenanceReport(requests, nowText) {
     }
     return statusRank[left.status] - statusRank[right.status];
   });
+}
 
-  let reportText = "MAINTENANCE REPORT\n";
-  reportText += `Total: ${n}\n`;
-  reportText += `Open: ${open}\n`;
-  reportText += `In progress: ${inProgress}\n`;
-  reportText += `Blocked: ${blocked}\n`;
-  reportText += `Review: ${review}\n`;
-  reportText += `Done: ${done}\n`;
-  reportText += `Overdue: ${overdue}\n`;
-  reportText += "--\n";
+function formatEntryLine(item) {
+  return [
+    item.id,
+    item.priority,
+    statusLabel(item.status),
+    formatAge(item.age),
+    item.title,
+  ].join(" | ");
+}
 
-  for (const item of d) {
-    reportText += [
-      item.id,
-      item.priority,
-      statusLabel(item.status),
-      formatAge(item.age),
-      item.title,
-    ].join(" | ");
-    reportText += "\n";
+function formatReport(counts, d) {
+  const lines = [
+    "MAINTENANCE REPORT",
+    `Total: ${counts.n}`,
+    `Open: ${counts.byStatus.open}`,
+    `In progress: ${counts.byStatus["in-progress"]}`,
+    `Blocked: ${counts.byStatus.blocked}`,
+    `Review: ${counts.byStatus.review}`,
+    `Done: ${counts.byStatus.done}`,
+    `Overdue: ${counts.overdue}`,
+    "--",
+    ...d.map(formatEntryLine),
+  ];
+
+  return lines.join("\n");
+}
+
+export function buildMaintenanceReport(requests, nowText) {
+  if (!Array.isArray(requests)) {
+    throw new TypeError("requests must be an array");
   }
 
-  return reportText.trimEnd();
+  const d = buildPriorityEntries(requests, nowText);
+  const counts = countRequests(requests, nowText);
+  const sorted = sortEntries(d);
+
+  return formatReport(counts, sorted);
 }
