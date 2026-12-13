@@ -1,0 +1,16 @@
+﻿
+> cs360-assignment6-starter@1.0.0 test
+> node --test
+
+Γ£ö the sample report keeps its current text (7.2598ms)
+Γ£ö a high-impact request is high priority even when it is new (0.9779ms)
+Γ£ö done requests do not count as overdue (0.3826ms)
+Γ£ö an invalid date identifies the request (1.3513ms)
+Γä╣ tests 4
+Γä╣ suites 0
+Γä╣ pass 4
+Γä╣ fail 0
+Γä╣ cancelled 0
+Γä╣ skipped 0
+Γä╣ todo 0
+Γä╣ duration_ms 415.8887
